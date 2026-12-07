@@ -26,22 +26,61 @@ CATEGORY_STYLE = {
 ERROR_COLOR = 0xD83C3E
 WARNING_COLOR = 0xF0B232
 
+MAX_IMAGE_BYTES = 8 * 1024 * 1024  # stay well under Discord's upload limit
+IMAGE_EXTENSIONS = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "image/gif": "gif"}
+USER_AGENT = "mayqueen-nyan-nyan/1.0 (+https://github.com/iqs8/mayqueen-nyan-nyan)"
+
+
+def _download_image(url: str) -> tuple | None:
+    """Fetch a cover image to upload. Returns (filename, bytes, content type), or None.
+
+    A missing image shouldn't stop the story from posting, so any problem
+    here just means the story goes out without a picture.
+    """
+    try:
+        resp = requests.get(url, timeout=TIMEOUT_SECONDS, headers={"User-Agent": USER_AGENT})
+        resp.raise_for_status()
+        ctype = resp.headers.get("Content-Type", "").split(";")[0].strip().lower()
+        ext = IMAGE_EXTENSIONS.get(ctype)
+        if not ext:
+            log.warning("Cover image %s is %r, not a supported image; skipping", url, ctype)
+            return None
+        if len(resp.content) > MAX_IMAGE_BYTES:
+            log.warning("Cover image %s is too large (%d bytes); skipping", url, len(resp.content))
+            return None
+        return (f"cover.{ext}", resp.content, ctype)
+    except requests.RequestException as e:
+        log.warning("Couldn't download cover image %s: %s", url, e)
+        return None
+
 
 class Webhook:
     def __init__(self, url: str, dry_run: bool = False):
         self.url = url
         self.dry_run = dry_run
 
-    def _post(self, payload: dict) -> None:
+    def _post(self, payload: dict, file: tuple | None = None) -> None:
+        """Send one message. `file` is (filename, bytes, content type) to upload with it."""
         # Never let text from a story or the model ping @everyone or a role.
         payload["allowed_mentions"] = {"parse": []}
 
         if self.dry_run:
             print(json.dumps(payload, ensure_ascii=False, indent=2), flush=True)
+            if file:
+                print(f"(with uploaded file {file[0]}, {len(file[1])} bytes)", flush=True)
             return
 
         for attempt in range(1, 4):
-            resp = requests.post(self.url, json=payload, timeout=TIMEOUT_SECONDS)
+            if file:
+                # Multipart upload: the message JSON plus the image file.
+                resp = requests.post(
+                    self.url,
+                    data={"payload_json": json.dumps(payload)},
+                    files={"files[0]": file},
+                    timeout=TIMEOUT_SECONDS * 2,
+                )
+            else:
+                resp = requests.post(self.url, json=payload, timeout=TIMEOUT_SECONDS)
             if resp.status_code == 429:
                 wait = float(resp.json().get("retry_after", 2))
                 log.warning("Discord rate limit, waiting %.1fs", wait)
@@ -72,9 +111,14 @@ class Webhook:
             "color": color,
             "footer": {"text": label},
         }
-        if image_url:
-            embed["image"] = {"url": image_url}
-        self._post({"embeds": [embed]})
+        payload = {"embeds": [embed]}
+        file = _download_image(image_url) if image_url else None
+        if file:
+            # ANN blocks Discord from loading its images by link, so the image is
+            # downloaded here and uploaded with the message instead.
+            embed["image"] = {"url": f"attachment://{file[0]}"}
+            payload["attachments"] = [{"id": 0, "filename": file[0]}]
+        self._post(payload, file)
 
     def notice(self, text: str) -> None:
         """A plain message, e.g. 'no stories today'."""

@@ -107,6 +107,7 @@ def scrape() -> Feed:
     log.info("Found %d news stories for %s", len(links), day)
 
     for a in links:
+        # Titles wrap show names in <cite>; joining the pieces keeps the spaces between them.
         title = " ".join(a.get_text().split())
         url = urljoin(BASE_URL, a.get("href", ""))
         try:
@@ -119,6 +120,11 @@ def scrape() -> Feed:
         if not text:
             feed.warnings.append(f"\"{title}\": article text not found, summary may be thin.")
         feed.stories.append(Story(title=title, url=url, image_url=image, text=text))
+
+    with_image = sum(1 for s in feed.stories if s.image_url)
+    log.info("Loaded %d articles, %d with a cover image", len(feed.stories), with_image)
+    if feed.stories:
+        log.info("First cover image: %s", feed.stories[0].image_url or "(none)")
 
     if links and not feed.stories:
         raise ScrapeError(f"Found {len(links)} stories but every article failed to load.")
