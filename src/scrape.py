@@ -107,7 +107,7 @@ def scrape() -> Feed:
     log.info("Found %d news stories for %s", len(links), day)
 
     for a in links:
-        title = a.get_text(strip=True)
+        title = " ".join(a.get_text().split())
         url = urljoin(BASE_URL, a.get("href", ""))
         try:
             text, image = _article(session, url)
