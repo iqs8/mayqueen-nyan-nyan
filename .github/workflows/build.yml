@@ -1,5 +1,5 @@
 # Build rules: when a version tag (v1.0.0, v1.0.1, ...) is pushed,
-# build the Dockerfile and push the image to ghcr.io/iqs8/may-queen-nyan-nyan,
+# build the Dockerfile and push the image to ghcr.io/iqs8/mayqueen-nyan-nyan,
 # tagged with that version. Commits without a tag don't build.
 name: Build image
 

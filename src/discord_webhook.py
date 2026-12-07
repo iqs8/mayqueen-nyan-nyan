@@ -92,7 +92,7 @@ class Webhook:
 
     def error(self, step: str, error: str) -> None:
         self._post({"embeds": [{
-            "title": f"may-queen-nyan-nyan failed while {step}",
+            "title": f"mayqueen-nyan-nyan failed while {step}",
             "description": f"```\n{error[:3900]}\n```",
             "color": ERROR_COLOR,
             "footer": {"text": "Check the Job's logs for the full traceback."},

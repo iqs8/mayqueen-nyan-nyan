@@ -34,7 +34,7 @@ def load() -> Config:
         anthropic_api_key=_get("ANTHROPIC_API_KEY"),
         anthropic_model=_get("ANTHROPIC_MODEL", "claude-haiku-5-5"),
         default_image_url=_get("DEFAULT_IMAGE_URL"),
-        persona_file=_get("PERSONA_FILE", "/etc/may-queen-nyan-nyan/persona.txt"),
+        persona_file=_get("PERSONA_FILE", "/etc/mayqueen-nyan-nyan/persona.txt"),
         timezone=_get("TIMEZONE", "America/Toronto"),
         dry_run=_get("DRY_RUN").lower() in ("1", "true", "yes"),
     )

@@ -17,7 +17,7 @@ import requests
 from bs4 import BeautifulSoup
 
 BASE_URL = "https://www.animenewsnetwork.com"
-USER_AGENT = "may-queen-nyan-nyan/1.0 (+https://github.com/iqs8/may-queen-nyan-nyan)"
+USER_AGENT = "mayqueen-nyan-nyan/1.0 (+https://github.com/iqs8/mayqueen-nyan-nyan)"
 TIMEOUT_SECONDS = 20
 MAX_ARTICLE_CHARS = 6000  # keeps a very long article from inflating the prompt
 
